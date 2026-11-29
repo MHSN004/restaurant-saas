@@ -63,8 +63,7 @@ export default function DashboardHome() {
       </div>
       <Card className="mt-4" title="Coming next">
         <p className="text-sm text-slate-600">
-          Menu, tables and QR codes, the live kitchen queue, waiter alerts, billing, reviews and finances will appear here as
-          they are released.
+          Billing and payments, loyalty offers, reviews and finances will appear here as they are released.
         </p>
       </Card>
     </>

@@ -44,6 +44,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = 'A record with these details already exists.';
         code = 'DUPLICATE';
         details = { fields: (exception.meta as { target?: unknown } | undefined)?.target };
+      } else if (exception.code === 'P2003') {
+        status = HttpStatus.CONFLICT;
+        message = 'This record is still in use and cannot be removed.';
+        code = 'IN_USE';
       } else if (exception.code === 'P2025') {
         status = HttpStatus.NOT_FOUND;
         message = 'Record not found.';

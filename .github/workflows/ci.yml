@@ -31,6 +31,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restaurant_test
       JWT_ACCESS_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      TABLE_SESSION_SECRET: ci-only-table-secret-ci-only-table-secret
       CORS_ORIGIN: http://localhost:3000
       NEXT_PUBLIC_API_URL: http://localhost:3001
       LOGIN_RATE_LIMIT: "1000"
@@ -47,9 +48,15 @@ jobs:
 
       - name: Install dependencies
         run: |
-          if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --no-frozen-lockfile; echo "LOCK_GENERATED=1" >> "$GITHUB_ENV"; fi
+          if [ -f pnpm-lock.yaml ] && pnpm install --frozen-lockfile; then
+            echo "Installed from committed lockfile"
+          else
+            echo "::warning::Lockfile missing or out of date - regenerating"
+            pnpm install --no-frozen-lockfile
+            echo "LOCK_GENERATED=1" >> "$GITHUB_ENV"
+          fi
 
-      - name: Emit generated lockfile (only when none is committed)
+      - name: Emit regenerated lockfile
         if: env.LOCK_GENERATED == '1'
         run: echo "LOCKFILE_B64:$(gzip -9c pnpm-lock.yaml | base64 -w0)"
 

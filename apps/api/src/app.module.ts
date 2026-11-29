@@ -7,16 +7,20 @@ import { AccountStatusGuard, JwtAuthGuard, RolesGuard } from './common/guards';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
 import { TenantModule } from './tenant/tenant.module';
+import { RealtimeModule } from './realtime/realtime.module';
+import { OrderingModule } from './ordering/ordering.module';
 import { HealthController } from './health.controller';
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: Number(process.env.API_RATE_LIMIT ?? 300) }]),
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: Number(process.env.API_RATE_LIMIT ?? 1000) }]),
     PrismaModule,
     AuditModule,
     AuthModule,
     AdminModule,
     TenantModule,
+    RealtimeModule,
+    OrderingModule,
   ],
   controllers: [HealthController],
   providers: [

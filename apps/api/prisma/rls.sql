@@ -63,3 +63,24 @@ CREATE POLICY tenant_isolation ON restaurants TO app_rls
 
 -- refresh_tokens: never accessible from a tenant-scoped transaction.
 REVOKE ALL ON refresh_tokens FROM app_rls;
+
+-- ───────────── Integrity constraints Prisma cannot express ─────────────
+-- At most one OPEN session per table (protects against two phones scanning at the same moment).
+CREATE UNIQUE INDEX IF NOT EXISTS table_sessions_one_open_per_table
+  ON table_sessions (table_id) WHERE status = 'OPEN';
+
+-- Sanity checks on money and ratings.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_items_quantity_positive') THEN
+    ALTER TABLE order_items ADD CONSTRAINT order_items_quantity_positive CHECK (quantity > 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bills_amounts_non_negative') THEN
+    ALTER TABLE bills ADD CONSTRAINT bills_amounts_non_negative CHECK (subtotal >= 0 AND discount >= 0 AND total >= 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'reviews_ratings_range') THEN
+    ALTER TABLE reviews ADD CONSTRAINT reviews_ratings_range
+      CHECK (food_rating BETWEEN 1 AND 5 AND service_rating BETWEEN 1 AND 5);
+  END IF;
+END
+$$;
