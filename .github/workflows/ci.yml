@@ -37,17 +37,21 @@ jobs:
       API_RATE_LIMIT: "100000"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: pnpm/action-setup@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
       - name: Install dependencies
         run: |
-          if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --no-frozen-lockfile; fi
+          if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install --no-frozen-lockfile; echo "LOCK_GENERATED=1" >> "$GITHUB_ENV"; fi
+
+      - name: Emit generated lockfile (only when none is committed)
+        if: env.LOCK_GENERATED == '1'
+        run: echo "LOCKFILE_B64:$(gzip -9c pnpm-lock.yaml | base64 -w0)"
 
       - name: Build (shared, api, web)
         run: pnpm build
@@ -60,11 +64,3 @@ jobs:
 
       - name: API tests
         run: pnpm --filter @rs/api test
-
-      - name: Upload lockfile
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pnpm-lock
-          path: pnpm-lock.yaml
-          if-no-files-found: ignore
