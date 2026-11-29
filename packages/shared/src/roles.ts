@@ -74,6 +74,6 @@ export const ROLE_HOME: Record<Role, string> = {
   SUPER_ADMIN: '/admin',
   OWNER: '/dashboard',
   MANAGER: '/dashboard',
-  WAITER: '/dashboard',
-  KITCHEN: '/dashboard',
+  WAITER: '/waiter',
+  KITCHEN: '/kitchen',
 };

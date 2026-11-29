@@ -11,7 +11,15 @@ export const categorySchema = z.object({
   isActive: z.boolean().default(true),
 });
 export type CategoryInput = z.infer<typeof categorySchema>;
-export const updateCategorySchema = categorySchema.partial();
+// Explicit (no defaults): `.partial()` on defaulted fields would silently reset them on every PATCH.
+export const updateCategorySchema = z
+  .object({
+    name: z.string().trim().min(1, 'Name is required').max(60),
+    sortOrder: z.number().int().min(0).max(10_000),
+    isActive: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
 
 export const modifierGroupInputSchema = z
   .object({

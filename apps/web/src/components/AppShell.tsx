@@ -48,7 +48,7 @@ export function AppShell({ nav, subtitle, children }: { nav: NavItem[]; subtitle
   return (
     <div className="min-h-screen lg:flex">
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-30 flex print:hidden items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
         <span className="font-semibold text-brand-700">{APP_NAME}</span>
         <button onClick={() => setOpen((v) => !v)} className="rounded-md p-2 text-slate-600 hover:bg-slate-100" aria-label="Menu">
           ☰
@@ -57,7 +57,7 @@ export function AppShell({ nav, subtitle, children }: { nav: NavItem[]; subtitle
       {open && <div className="border-b border-slate-200 bg-white p-3 lg:hidden">{links}</div>}
 
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
+      <aside className="hidden print:!hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
         <div className="mb-6 px-3">
           <p className="text-lg font-bold text-brand-700">{APP_NAME}</p>
           {subtitle && <p className="truncate text-xs text-slate-500">{subtitle}</p>}
@@ -74,7 +74,7 @@ export function AppShell({ nav, subtitle, children }: { nav: NavItem[]; subtitle
 
       <main className="flex-1 p-4 sm:p-6 lg:p-8">
         <div className="mx-auto max-w-6xl">{children}</div>
-        <div className="mt-8 text-center lg:hidden">
+        <div className="mt-8 text-center lg:hidden print:hidden">
           <button onClick={onLogout} className="text-sm font-medium text-rose-600">
             Sign out
           </button>

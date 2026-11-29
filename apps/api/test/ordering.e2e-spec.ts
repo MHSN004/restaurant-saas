@@ -112,6 +112,14 @@ describe('Phase 2 — menu, tables, QR ordering, kitchen & waiter (e2e)', () => 
       await http.patch(`/menu/items/${fries.id}`).set(bearer(kitchen)).send({ price: 1 }).expect(403);
     });
 
+    it('partial category updates do not reset other fields', async () => {
+      const c = await http.post('/menu/categories').set(bearer(owner)).send({ name: 'Drinks', sortOrder: 7, isActive: false }).expect(201);
+      const renamed = await http.patch(`/menu/categories/${c.body.id}`).set(bearer(owner)).send({ name: 'Cold drinks' }).expect(200);
+      expect(renamed.body).toMatchObject({ name: 'Cold drinks', sortOrder: 7, isActive: false });
+      await http.patch(`/menu/categories/${c.body.id}`).set(bearer(owner)).send({}).expect(400);
+      await http.delete(`/menu/categories/${c.body.id}`).set(bearer(owner)).expect(204);
+    });
+
     it('refuses to delete a category that still has items', async () => {
       const res = await http.delete(`/menu/categories/${mainsId}`).set(bearer(owner)).expect(409);
       expect(res.body.code).toBe('CATEGORY_NOT_EMPTY');
