@@ -141,6 +141,7 @@ export const REALTIME_EVENTS = {
   TABLE_UPDATED: 'table.updated',
   SESSION_UPDATED: 'session.updated',
   MENU_UPDATED: 'menu.updated',
+  PAYMENT_UPDATED: 'payment.updated',
 } as const;
 export type RealtimeEvent = (typeof REALTIME_EVENTS)[keyof typeof REALTIME_EVENTS];
 

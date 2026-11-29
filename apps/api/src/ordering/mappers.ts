@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import type { BillDto, CategoryDto, MenuItemDto, OrderDto, OrderStatus } from '@rs/shared';
+import type { BillDto, CategoryDto, IssuedOfferDto, MenuItemDto, OrderDto, OrderStatus } from '@rs/shared';
 
 export const menuItemInclude = {
   modifierGroups: {
@@ -81,4 +81,22 @@ export function toOrderDto(o: OrderRow): OrderDto {
 export function toBillDto(b: { id: string; status: BillDto['status']; subtotal: number; discount: number; total: number } | null): BillDto | null {
   if (!b) return null;
   return { id: b.id, status: b.status, subtotal: b.subtotal, discount: b.discount, total: b.total };
+}
+
+export function toIssuedOffer(issue: {
+  code: string;
+  expiresAt: Date;
+  redeemedAt: Date | null;
+  offer: { title: string; description: string | null; discountType: 'PERCENT' | 'FLAT'; discountValue: number };
+}): IssuedOfferDto {
+  const status = issue.redeemedAt ? 'REDEEMED' : issue.expiresAt.getTime() < Date.now() ? 'EXPIRED' : 'VALID';
+  return {
+    code: issue.code,
+    title: issue.offer.title,
+    description: issue.offer.description,
+    discountType: issue.offer.discountType,
+    discountValue: issue.offer.discountValue,
+    expiresAt: issue.expiresAt.toISOString(),
+    status,
+  };
 }

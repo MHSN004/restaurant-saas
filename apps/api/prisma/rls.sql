@@ -38,7 +38,7 @@ DECLARE
     'subscriptions', 'subscription_payments', 'users', 'audit_logs',
     'dining_tables', 'menu_categories', 'menu_items', 'modifier_groups', 'modifiers',
     'table_sessions', 'orders', 'order_items', 'bills', 'payments',
-    'loyalty_offers', 'offer_issues', 'reviews', 'expenses'
+    'loyalty_offers', 'offer_issues', 'reviews', 'expenses', 'push_subscriptions'
   ];
 BEGIN
   FOREACH t IN ARRAY tenant_tables LOOP
@@ -84,3 +84,7 @@ BEGIN
   END IF;
 END
 $$;
+
+-- At most one PENDING payment per bill (no double "pay" requests).
+CREATE UNIQUE INDEX IF NOT EXISTS payments_one_pending_per_bill
+  ON payments (bill_id) WHERE status = 'PENDING';

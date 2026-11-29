@@ -6,3 +6,5 @@ process.env.SUPER_ADMIN_EMAIL = 'admin@platform.test';
 process.env.SUPER_ADMIN_PASSWORD = 'SuperSecret123!';
 process.env.LOGIN_RATE_LIMIT ??= '1000';
 process.env.API_RATE_LIMIT ??= '100000';
+process.env.VAPID_PUBLIC_KEY ??= 'BO3alJeKZ8LiKs4Qg6pws4M38t2WbW_FQL838HDbmMxR_o8cJvsjb66hOfSTqcPHkomM6DbQOOJvPeng52C25hA';
+process.env.VAPID_PRIVATE_KEY ??= '4LrLOyeyn26ShhkBX91FZBuRedgJVsbPGYh3dqderVw';

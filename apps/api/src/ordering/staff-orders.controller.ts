@@ -30,6 +30,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { tenantId } from '../tenant/tenant.util';
 import { toBillDto } from './mappers';
 import { OrdersService } from './orders.service';
+import { listPendingPayments } from '../billing/pending';
 
 @Controller()
 export class StaffOrdersController {
@@ -66,7 +67,7 @@ export class StaffOrdersController {
   async board(@CurrentUser() user: AuthUser): Promise<WaiterBoardDto> {
     const rid = tenantId(user);
     const db = this.prisma.tenant(rid);
-    const [tables, readyOrders] = await Promise.all([
+    const [tables, readyOrders, pendingPayments] = await Promise.all([
       db.diningTable.findMany({
         where: { restaurantId: rid, isActive: true },
         orderBy: { label: 'asc' },
@@ -79,9 +80,11 @@ export class StaffOrdersController {
         },
       }),
       this.orders.listActive(rid, ['READY']),
+      listPendingPayments(this.prisma, rid),
     ]);
     return {
       readyOrders,
+      pendingPayments,
       tables: tables.map((t) => {
         const s = t.sessions[0];
         const counts = Object.fromEntries(ORDER_STATUSES.map((st) => [st, 0])) as Record<OrderStatus, number>;

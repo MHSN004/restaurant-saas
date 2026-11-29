@@ -19,7 +19,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { AuditService } from '../common/audit.service';
-import { menuItemInclude, orderInclude, toBillDto, toOrderDto } from './mappers';
+import { menuItemInclude, orderInclude, toBillDto, toIssuedOffer, toOrderDto } from './mappers';
 
 type Tx = Prisma.TransactionClient;
 
@@ -86,17 +86,49 @@ export class OrdersService {
       where: { id: sessionId, restaurantId },
       include: {
         table: { select: { id: true, label: true, status: true } },
-        bill: true,
+        restaurant: {
+          select: {
+            digitalPaymentsEnabled: true,
+            paymentAccountTitle: true,
+            paymentAccountNumber: true,
+            paymentQrUrl: true,
+            paymentInstructions: true,
+          },
+        },
+        bill: {
+          include: {
+            payments: { where: { status: { not: 'FAILED' } }, orderBy: { createdAt: 'desc' }, take: 1 },
+            offerIssues: { include: { offer: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+            review: { select: { id: true } },
+          },
+        },
         orders: { include: orderInclude, orderBy: { createdAt: 'asc' } },
       },
     });
     if (!session) throw new NotFoundException({ code: 'SESSION_NOT_FOUND', message: 'Table session not found.' });
+    const payment = session.bill?.payments[0];
+    const issue = session.bill?.offerIssues[0];
     return {
       sessionId: session.id,
       status: session.status,
       table: session.table,
       bill: toBillDto(session.bill),
       orders: session.orders.map(toOrderDto),
+      payment: payment
+        ? {
+            id: payment.id,
+            method: payment.method,
+            provider: payment.provider,
+            amount: payment.amount,
+            status: payment.status,
+            reference: payment.reference,
+            createdAt: payment.createdAt.toISOString(),
+            confirmedAt: payment.confirmedAt?.toISOString() ?? null,
+          }
+        : null,
+      offer: issue ? toIssuedOffer(issue) : null,
+      reviewed: !!session.bill?.review,
+      paymentInfo: session.restaurant,
     };
   }
 
@@ -321,8 +353,11 @@ export class OrdersService {
         if (from === 'PREPARING' && actor.role === 'KITCHEN') {
           throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Ask a manager to cancel an order that is being prepared.' });
         }
-        if (current.bill.status === 'PAID') {
-          throw new ConflictException({ code: 'BILL_PAID', message: 'This bill is already paid.' });
+        if (current.bill.status !== 'OPEN') {
+          throw new ConflictException({
+            code: 'BILL_LOCKED',
+            message: 'Payment for this table has started or finished, so orders can’t be cancelled now.',
+          });
         }
       }
       // Guarded update: if someone else changed it a moment ago, don't overwrite their change.
