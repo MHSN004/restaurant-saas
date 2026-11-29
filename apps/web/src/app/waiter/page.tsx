@@ -8,6 +8,7 @@ import {
   type CustomerSessionDto,
   type MenuItemDto,
   type OrderDto,
+  type PendingPaymentDto,
   type WaiterBoardDto,
   type WaiterTableDto,
 } from '@rs/shared';
@@ -33,6 +34,7 @@ export default function WaiterPage() {
   const [now, setNow] = useState(Date.now());
   const seenReady = useRef<Set<string> | null>(null);
   const seenAssist = useRef<Set<string> | null>(null);
+  const seenPay = useRef<Set<string> | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -41,7 +43,10 @@ export default function WaiterPage() {
       const assistIds = new Set(b.tables.filter((t) => t.status === 'NEEDS_ASSISTANCE').map((t) => t.id));
       const newReady = seenReady.current && [...readyIds].some((id) => !seenReady.current!.has(id));
       const newAssist = seenAssist.current && [...assistIds].some((id) => !seenAssist.current!.has(id));
-      if (newReady || newAssist) beep(2);
+      const payIds = new Set(b.pendingPayments.map((p) => p.id));
+      const newPay = seenPay.current && [...payIds].some((id) => !seenPay.current!.has(id));
+      if (newReady || newAssist || newPay) beep(2);
+      seenPay.current = payIds;
       seenReady.current = readyIds;
       seenAssist.current = assistIds;
       setBoard(b);
@@ -58,7 +63,27 @@ export default function WaiterPage() {
     return () => clearInterval(t);
   }, [load]);
 
-  const status = useLiveUpdates(token, ['order.created', 'order.updated', 'table.updated', 'session.updated'], () => load(), 20_000);
+  const status = useLiveUpdates(token, ['order.created', 'order.updated', 'table.updated', 'session.updated', 'payment.updated'], () => load(), 20_000);
+
+  const handlePayment = async (p: PendingPaymentDto, action: 'confirm' | 'reject') => {
+    let reason: string | undefined;
+    if (action === 'reject') {
+      const r = window.prompt(p.method === 'DIGITAL' ? 'Why reject? (e.g. payment not received)' : 'Reason');
+      if (r === null) return;
+      reason = r.trim() || 'Not received';
+    } else if (p.method === 'DIGITAL' && !window.confirm(`Did ${formatPKR(p.amount)} with ID ${p.reference} arrive in your account?`)) {
+      return;
+    }
+    setBusy(p.id);
+    try {
+      await api(`/payments/${p.id}/${action}`, { method: 'POST', body: action === 'reject' ? { reason } : undefined });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+      load();
+    }
+  };
 
   const serve = async (o: OrderDto) => {
     setBusy(o.id);
@@ -94,6 +119,42 @@ export default function WaiterPage() {
           <Alert>{error}</Alert>
         </div>
       )}
+      {board && board.pendingPayments.length > 0 && (
+        <section className="mb-4">
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-600">
+            Payments
+            <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs text-white">{board.pendingPayments.length}</span>
+          </h2>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {board.pendingPayments.map((p) => (
+              <article key={p.id} className="rounded-xl border-l-4 border-amber-500 bg-white p-4 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <p className="text-xl font-bold">Table {p.tableLabel}</p>
+                  <span className="text-xs text-slate-500">{minutesSince(p.createdAt, now)} min</span>
+                </div>
+                <p className="mt-1 text-sm">
+                  {p.method === 'CASH' ? '💵 Collect cash' : '📱 Check digital payment'} ·{' '}
+                  <span className="font-bold">{formatPKR(p.amount)}</span>
+                </p>
+                {p.reference && (
+                  <p className="mt-1 text-xs text-slate-600">
+                    Transaction ID: <span className="font-mono font-semibold">{p.reference}</span>
+                  </p>
+                )}
+                <div className="mt-3 flex gap-2">
+                  <Button className="flex-1" loading={busy === p.id} onClick={() => handlePayment(p, 'confirm')}>
+                    {p.method === 'CASH' ? 'Cash received' : 'Payment received'}
+                  </Button>
+                  <Button variant="secondary" disabled={busy === p.id} onClick={() => handlePayment(p, 'reject')}>
+                    Reject
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="grid gap-4 lg:grid-cols-5">
         {/* Ready to serve */}
         <section className="lg:col-span-2">
@@ -228,6 +289,18 @@ function TableDetail({
     }
   };
 
+  const settleCash = async () => {
+    const total = session?.bill?.total ?? table.session?.bill?.total ?? 0;
+    if (!sessionId || !window.confirm(`Collect ${formatPKR(total)} cash from table ${table.label} and close the bill?`)) return;
+    try {
+      await api(`/waiter/sessions/${sessionId}/settle-cash`, { method: 'POST', body: { idempotencyKey: newKey() } });
+      onChanged();
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
   const closeEmpty = async () => {
     if (!sessionId || !window.confirm(`Free table ${table.label}? Use this only if guests left without ordering.`)) return;
     try {
@@ -290,6 +363,14 @@ function TableDetail({
             <Button className="flex-1" onClick={() => setMode('order')}>
               + Add order
             </Button>
+            {table.session && liveOrders.length > 0 && session?.bill?.status === 'OPEN' && (
+              <Button variant="secondary" onClick={settleCash}>
+                💵 Take cash & close
+              </Button>
+            )}
+            {session?.bill?.status === 'PAYMENT_REQUESTED' && (
+              <p className="w-full text-sm text-amber-700">Guest has started paying — confirm it in the Payments list.</p>
+            )}
             {table.session && liveOrders.length === 0 && (
               <Button variant="secondary" onClick={closeEmpty}>
                 Free table
