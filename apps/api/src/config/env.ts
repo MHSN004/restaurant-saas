@@ -7,6 +7,8 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
+  TABLE_SESSION_SECRET: z.string().min(32, 'TABLE_SESSION_SECRET must be at least 32 characters'),
+  TABLE_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(12),
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
   SUPER_ADMIN_EMAIL: z.string().email().optional(),
   SUPER_ADMIN_PASSWORD: z.string().min(10).optional(),
