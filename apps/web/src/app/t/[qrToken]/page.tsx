@@ -14,6 +14,7 @@ import { ApiError, errorMessage, publicApi } from '@/lib/api';
 import { addToCart, cartCount, cartTotal, newKey, setQuantity, toOrderPayload, type CartLine } from '@/lib/cart';
 import { useLiveUpdates } from '@/lib/realtime';
 import { ItemOptionsSheet } from '@/components/ItemOptionsSheet';
+import { PayPanel } from '@/components/guest/PayPanel';
 import { Alert, Button, Modal, Spinner, cx } from '@/components/ui';
 
 const STATUS_COPY: Record<OrderDto['status'], { label: string; tone: string }> = {
@@ -98,10 +99,28 @@ export default function TablePage() {
     refreshSession();
   }, [refreshSession]);
 
-  useLiveUpdates(token, ['order.created', 'order.updated', 'session.updated'], (event, payload) => {
+  const wasPaid = useRef(false);
+  useEffect(() => {
+    const paidNow = session?.bill?.status === 'PAID';
+    if (paidNow && !wasPaid.current && session) {
+      setView('orders');
+      setToast('Payment confirmed. Thank you!');
+    }
+    wasPaid.current = !!paidNow;
+  }, [session]);
+
+  useLiveUpdates(token, ['order.created', 'order.updated', 'session.updated', 'payment.updated'], (event, payload) => {
     refreshSession();
     if (event === 'order.updated' && payload.status === 'READY') setToast(`Order #${payload.orderNumber} is ready and on its way!`);
   });
+
+  const newVisit = () => {
+    store(k.token, null);
+    setToken(null);
+    setSession(null);
+    wasPaid.current = false;
+    setView('menu');
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -354,15 +373,16 @@ export default function TablePage() {
                       </ul>
                     </article>
                   ))}
-                {session.bill && (
+                {session.bill && session.bill.status !== 'PAID' && (
                   <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
                     <div className="flex justify-between text-lg font-semibold">
                       <span>Bill so far</span>
-                      <span>{formatPKR(session.bill.total)}</span>
+                      <span>{formatPKR(session.bill.subtotal)}</span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">You can keep ordering. Payment options are coming soon — ask your waiter to pay.</p>
+                    <p className="mt-1 text-xs text-slate-500">You can keep ordering until you pay.</p>
                   </div>
                 )}
+                {token && <PayPanel session={session} token={token} brand={brand} onSession={setSession} onNewVisit={newVisit} />}
               </>
             )}
           </section>

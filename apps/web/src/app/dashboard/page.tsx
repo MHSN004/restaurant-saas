@@ -63,7 +63,7 @@ export default function DashboardHome() {
       </div>
       <Card className="mt-4" title="Coming next">
         <p className="text-sm text-slate-600">
-          Billing and payments, loyalty offers, reviews and finances will appear here as they are released.
+          Income, expenses, profit and the daily activity summary are coming next.
         </p>
       </Card>
     </>

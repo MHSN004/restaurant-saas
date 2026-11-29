@@ -1,3 +1,4 @@
+import type { IssuedOfferDto, PaymentDto, PaymentInfoDto, PendingPaymentDto } from './billing';
 import type { OrderStatus } from './ordering';
 
 export interface ModifierDto {
@@ -101,6 +102,12 @@ export interface CustomerSessionDto {
   table: { id: string; label: string; status: TableDto['status'] };
   bill: BillDto | null;
   orders: OrderDto[];
+  /** Latest payment attempt that hasn't failed (pending or confirmed). */
+  payment: PaymentDto | null;
+  /** Loyalty offer earned on this visit (digital payments). */
+  offer: IssuedOfferDto | null;
+  reviewed: boolean;
+  paymentInfo: PaymentInfoDto;
 }
 
 export interface JoinSessionResponse {
@@ -120,4 +127,5 @@ export interface WaiterTableDto extends TableDto {
 export interface WaiterBoardDto {
   tables: WaiterTableDto[];
   readyOrders: OrderDto[];
+  pendingPayments: PendingPaymentDto[];
 }

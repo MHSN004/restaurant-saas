@@ -19,7 +19,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     nav.push({ href: '/dashboard/menu', label: 'Menu' });
     nav.push({ href: '/dashboard/tables', label: 'Tables & QR codes' });
   }
-  if (hasPermission(user.role, 'restaurant.branding')) nav.push({ href: '/dashboard/branding', label: 'Branding' });
+  if (hasPermission(user.role, 'reviews.view')) nav.push({ href: '/dashboard/reviews', label: 'Reviews' });
+  if (hasPermission(user.role, 'menu.manage')) nav.push({ href: '/dashboard/offers', label: 'Loyalty offers' });
+  if (hasPermission(user.role, 'restaurant.branding')) {
+    nav.push({ href: '/dashboard/branding', label: 'Branding' });
+    nav.push({ href: '/dashboard/payments', label: 'Payments' });
+  }
   if (hasPermission(user.role, 'staff.manage')) nav.push({ href: '/dashboard/staff', label: 'Staff' });
   if (hasPermission(user.role, 'subscription.manage')) nav.push({ href: '/dashboard/subscription', label: 'Subscription' });
 

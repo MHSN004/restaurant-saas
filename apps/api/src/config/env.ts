@@ -10,6 +10,10 @@ const envSchema = z.object({
   TABLE_SESSION_SECRET: z.string().min(32, 'TABLE_SESSION_SECRET must be at least 32 characters'),
   TABLE_SESSION_TTL_HOURS: z.coerce.number().int().positive().default(12),
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
+  // Web Push for loyalty offers (optional; push features turn off when unset).
+  VAPID_PUBLIC_KEY: z.string().min(40).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(20).optional(),
+  VAPID_SUBJECT: z.string().default('mailto:support@restaurant-saas.app'),
   SUPER_ADMIN_EMAIL: z.string().email().optional(),
   SUPER_ADMIN_PASSWORD: z.string().min(10).optional(),
   SUPER_ADMIN_NAME: z.string().default('Platform Admin'),
