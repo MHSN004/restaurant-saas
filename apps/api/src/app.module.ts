@@ -10,6 +10,7 @@ import { TenantModule } from './tenant/tenant.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { OrderingModule } from './ordering/ordering.module';
 import { BillingModule } from './billing/billing.module';
+import { FinanceModule } from './finance/finance.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -23,6 +24,7 @@ import { HealthController } from './health.controller';
     RealtimeModule,
     OrderingModule,
     BillingModule,
+    FinanceModule,
   ],
   controllers: [HealthController],
   providers: [

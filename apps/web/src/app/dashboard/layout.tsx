@@ -13,6 +13,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   if (!user) return <Spinner />;
 
   const nav: NavItem[] = [{ href: '/dashboard', label: 'Overview' }];
+  if (hasPermission(user.role, 'reviews.view')) nav.push({ href: '/dashboard/activity', label: 'Today’s activity' });
+  if (hasPermission(user.role, 'finance.view')) {
+    nav.push({ href: '/dashboard/finance', label: 'Finances' });
+    nav.push({ href: '/dashboard/expenses', label: 'Expenses' });
+  }
   if (hasPermission(user.role, 'orders.kitchen')) nav.push({ href: '/kitchen', label: 'Kitchen screen' });
   if (hasPermission(user.role, 'orders.serve')) nav.push({ href: '/waiter', label: 'Waiter screen' });
   if (hasPermission(user.role, 'menu.manage')) {

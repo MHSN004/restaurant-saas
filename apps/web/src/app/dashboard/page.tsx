@@ -1,7 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ROLE_LABELS, type RestaurantDto } from '@rs/shared';
+import Link from 'next/link';
+import { ROLE_LABELS, hasPermission, type Permission, type RestaurantDto } from '@rs/shared';
+
+const QUICK_LINKS: { href: string; icon: string; title: string; text: string; perm: Permission }[] = [
+  { href: '/kitchen', icon: '👨‍🍳', title: 'Kitchen screen', text: 'Live order queue', perm: 'orders.kitchen' },
+  { href: '/waiter', icon: '🧑‍🍽️', title: 'Waiter screen', text: 'Ready orders, payments, tables', perm: 'orders.serve' },
+  { href: '/dashboard/activity', icon: '📊', title: 'Today’s activity', text: 'Orders, kitchen time, top items', perm: 'reviews.view' },
+  { href: '/dashboard/finance', icon: '💰', title: 'Finances', text: 'Income, expenses, net profit', perm: 'finance.view' },
+  { href: '/dashboard/reviews', icon: '⭐', title: 'Reviews', text: 'Food and service ratings', perm: 'reviews.view' },
+  { href: '/dashboard/menu', icon: '📋', title: 'Menu', text: 'Items, prices, options', perm: 'menu.manage' },
+  { href: '/dashboard/tables', icon: '🔳', title: 'Tables & QR codes', text: 'Print table QR cards', perm: 'menu.manage' },
+  { href: '/dashboard/offers', icon: '🎁', title: 'Loyalty offers', text: 'Rewards for digital payers', perm: 'menu.manage' },
+];
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { SUB_TONE } from '@/lib/types';
@@ -61,11 +73,15 @@ export default function DashboardHome() {
           </Card>
         )}
       </div>
-      <Card className="mt-4" title="Coming next">
-        <p className="text-sm text-slate-600">
-          Income, expenses, profit and the daily activity summary are coming next.
-        </p>
-      </Card>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {QUICK_LINKS.filter((l) => hasPermission(user.role, l.perm)).map((l) => (
+          <Link key={l.href} href={l.href} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:ring-brand-500">
+            <p className="text-2xl">{l.icon}</p>
+            <p className="mt-1 font-semibold">{l.title}</p>
+            <p className="text-sm text-slate-500">{l.text}</p>
+          </Link>
+        ))}
+      </div>
     </>
   );
 }

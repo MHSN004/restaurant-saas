@@ -361,7 +361,8 @@ export class OrdersService {
         }
       }
       // Guarded update: if someone else changed it a moment ago, don't overwrite their change.
-      const changed = await tx.order.updateMany({ where: { id: orderId, status: from }, data: { status: input.status } });
+      const stamp = input.status === 'READY' ? { readyAt: new Date() } : input.status === 'SERVED' ? { servedAt: new Date() } : {};
+      const changed = await tx.order.updateMany({ where: { id: orderId, status: from }, data: { status: input.status, ...stamp } });
       if (changed.count === 0) {
         throw new ConflictException({ code: 'ORDER_CHANGED', message: 'This order was just updated by someone else. Refreshing…' });
       }
