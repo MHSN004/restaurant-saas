@@ -353,6 +353,8 @@ model Order {
   placedByUserId String?     @map("placed_by_user_id") @db.Uuid
   idempotencyKey String      @map("idempotency_key")
   notes          String?
+  readyAt        DateTime?   @map("ready_at")
+  servedAt       DateTime?   @map("served_at")
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
